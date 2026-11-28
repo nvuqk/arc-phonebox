@@ -159,7 +159,8 @@ class PhoneNotificationListener : NotificationListenerService() {
         calls.execute { try { work() } catch (_: Exception) {} }
     }
 
-    private val contacts by lazy { LookupOnce { ContactNames.lookup(applicationContext, it) } }
+    // ARC (§4): no contact lookup (READ_CONTACTS removed); only what the notification itself shows
+    private val contacts by lazy { LookupOnce { null } }
 
     private fun describe(sbn: StatusBarNotification): NotificationInfo? {
         val n = sbn.notification ?: return null
