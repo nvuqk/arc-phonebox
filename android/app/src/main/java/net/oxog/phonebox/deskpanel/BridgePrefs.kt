@@ -24,11 +24,12 @@ object BridgePrefs {
 
     fun notificationsEnabled(context: Context): Boolean = prefs(context).getBoolean("notifications", false)
 
-    /** Turning it on for the first time also lists the default dialer and SMS app (and nothing else) as the apps to show. */
+    /** Turning it on for the first time starts with no app listed. ARC (M8): upstream listed the default dialer and SMS
+     *  app, which sent every text (2FA codes included) to the computer by default. */
     fun setNotificationsEnabled(context: Context, on: Boolean) {
         val p = prefs(context)
         val edit = p.edit().putBoolean("notifications", on)
-        if (on && !p.contains("apps")) edit.putStringSet("apps", defaultApps(context))
+        if (on && !p.contains("apps")) edit.putStringSet("apps", emptySet())
         edit.apply()
         if (on) PhoneNotificationListener.seedCalls() // a listener kept bound by the phone's music has not looked for calls in progress
         if (!on) {
