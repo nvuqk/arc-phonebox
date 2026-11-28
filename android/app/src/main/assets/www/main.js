@@ -143,18 +143,11 @@ let histRunId = null;
 
 // ---------------------------------------------------------------- helpers
 /** fetch() to the panel's local/USB feed proxy when the phone cannot reach an allowed public HTTPS feed directly. */
+// ARC (§4): only the agent's own API, never a third party, and no fallback through the agent's /proxy.
 export async function safeFetch(url, opts = {}) {
-  try {
-    return await fetch(url, opts);
-  } catch (e) {
-    if (!opts.signal?.aborted && typeof url === 'string' && url.startsWith('https://')) {
-      return await fetch(`${API}/proxy?url=${encodeURIComponent(url)}`, {
-        ...opts,
-        headers: { ...(opts.headers || {}), ...PANEL_HEADERS },
-      });
-    }
-    throw e;
-  }
+  if (typeof url !== 'string' || !url.startsWith(API + '/') || url.startsWith(API + '/proxy'))
+    throw new Error('third-party request disabled in the ARC fork');
+  return fetch(url, opts);
 }
 
 export async function api(path, method = 'GET', timeout = 2500) {
@@ -679,6 +672,9 @@ const weatherKey = () => { const { lat, lon } = cfg.weather || DEFAULT_CFG.weath
 // the agent passes only known model names; this guard keeps a hand-edited cached config out of the URL as well
 const wxModel = () => (/^[a-z0-9_]{1,40}$/.test(cfg.weather?.model || '') ? cfg.weather.model : '');
 export async function loadWeather(force = false) {
+  // ARC (§4): no weather service (api.open-meteo.com) and so no location leaves the phone
+  if (D.weather !== false) { D.weather = false; emit('weather'); }
+  return;
   const { lat, lon, unit } = cfg.weather || DEFAULT_CFG.weather;
   const key = weatherKey();
   const cached = store.get('wx', null);

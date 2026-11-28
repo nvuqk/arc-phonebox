@@ -1,5 +1,5 @@
 import { $, D, DEFAULT_CFG, LOCALE, cfg, fmtDur, fmtHM, h, en, t, tick, tp, tpv } from '../main.js';
-import { W } from '../registry.js';
+import { W, arcRemoved } from '../registry.js';
 import { cached, every } from './helpers.js';
 
 // ---------------------------------------------------------------- sky & air
@@ -159,3 +159,6 @@ W.moon = {
     };
   },
 };
+
+// ARC (§4): air quality called air-quality-api.open-meteo.com with the location; removed.
+W.air = arcRemoved('Air quality');

@@ -1,5 +1,5 @@
 import { $, API, D, curPage, pages, PANEL_HEADERS, PREVIEW, LOCALE, Q_STYLE, api, bridge, cfg, cfgVersion, configMark, configReadSince, localWriteStored, loadConfig, color, cssVar, rulesPaused, toggleRulesPause, fillIcon, fmtDur, fmtHM, fmtMem, fmtReset, gotoPageRef, gpuMem, gpusOf, h, en, haptic, icon, openSheet, paceInfo, pad, pairedPcs, quotaProviders, r1, shortDur, shortGpu, store, switchPc, t, tick, toast, transport, emo, labelled, rich, tp, tpv, quotaText } from '../main.js';
-import { W } from '../registry.js';
+import { W, arcRemoved } from '../registry.js';
 import { canKillAnywhere, dialEl, every } from './helpers.js';
 
 // ---------------------------------------------------------------- phone & PC
@@ -38,6 +38,11 @@ const androidVersion = Number((/Android (\d+)/.exec(navigator.userAgent) || [])[
 export const webPagesAllowed = !(androidVersion < 7);
 
 function webFrame(box, url) {
+  // ARC (§4): no web page by address, in any widget
+  if (true) {
+    box.append(h('div', 'empty', 'Web pages are removed in the ARC fork'));
+    return null;
+  }
   if (!webPagesAllowed) {
     box.append(h('div', 'empty', tp('A web page needs Android 7 or later')));
     return null;
@@ -2152,3 +2157,8 @@ W.gpu = {
     };
   },
 };
+
+// ARC (§4): the web widget and the Custom HTML widget (both W.html) and the Home Assistant dashboard by address
+// (W.hadash, a web page in a frame) are removed.
+W.html = arcRemoved('Web page / Custom HTML');
+W.hadash = arcRemoved('Home Assistant dashboard');

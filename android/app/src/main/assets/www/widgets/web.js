@@ -1,5 +1,5 @@
 import { $, API, I18n, LOCALE, PANEL_HEADERS, ago, api, h, haptic, icon, safeFetch, sizeCanvas, store, t, tick, toast, tp } from '../main.js';
-import { W } from '../registry.js';
+import { W, arcRemoved } from '../registry.js';
 import { cached, every, fmtNum, lines, pctSpan, sparkLine } from './helpers.js';
 
 // ---------------------------------------------------------------- the internet
@@ -504,3 +504,8 @@ W.image = {
     return { update: load };
   },
 };
+
+// ARC (§4): widgets that called internet services from the phone are removed.
+W.hackernews = arcRemoved('Hacker News');
+W.exchange = arcRemoved('Exchange rates');
+W.crypto = arcRemoved('Crypto');
