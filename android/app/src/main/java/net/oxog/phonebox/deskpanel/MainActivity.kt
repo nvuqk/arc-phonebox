@@ -89,11 +89,9 @@ class MainActivity : Activity(), SensorEventListener {
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
-            // The panel is served over http: a web page shown by address (Custom HTML widget) may be plain http on the
-            // home network, and inside an https panel WebView would block its images as mixed content. The panel never
-            // goes to the network (the asset loader answers), uses no API that needs a secure context, and the agent
-            // calls are still guarded by the key only the panel receives.
-            .setHttpAllowed(true)
+            // ARC (M5): the panel is served over https only. The web and Custom HTML widgets that needed an http panel
+            // are removed in this fork.
+            .setHttpAllowed(false)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
     }
@@ -454,9 +452,8 @@ class MainActivity : Activity(), SensorEventListener {
             mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_NO_CACHE
             textZoom = 100
-            // the panel is http, so a plain http page in a frame is not mixed content; this only matters for an
-            // https page that loads http parts
-            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            // ARC (M5): no http content inside the https panel
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
         web.isVerticalScrollBarEnabled = false
         web.isHorizontalScrollBarEnabled = false
@@ -499,7 +496,8 @@ class MainActivity : Activity(), SensorEventListener {
         // Lets you debug the panel from the computer via chrome://inspect.
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
 
-        if (panelPreferences.getBoolean(STORAGE_MOVED, false)) loadPanel() else moveStorage()
+        // ARC (M5): the panel is back on https, so the upstream https -> http localStorage move does not apply.
+        loadPanel()
         hideSystemUi()
         if (savedInstanceState == null) standbyNoteAgentWake(intent)   // not again after a configuration change
         // ARC (H1): no pairing from an incoming intent. MainActivity is exported (launcher), so any app could send
@@ -830,6 +828,7 @@ class MainActivity : Activity(), SensorEventListener {
     private var storageMove = 0 // 1: reading the old origin, 2: writing to the new one, 0: done
     private var movedStorage = "null"
 
+    @Suppress("unused") // ARC (M5): no longer started, see onCreate
     private fun moveStorage() {
         storageMove = 1
         web.loadUrl("https://$ASSET_HOST/assets/www/storage-move.html")
@@ -1127,7 +1126,7 @@ class MainActivity : Activity(), SensorEventListener {
 
     companion object {
         private const val ASSET_HOST = "appassets.androidplatform.net"
-        private const val PANEL_ORIGIN = "http://$ASSET_HOST"
+        private const val PANEL_ORIGIN = "https://$ASSET_HOST" // ARC (M5)
         private const val STORAGE_MOVED = "storage-moved-to-http"
         private const val STORAGE_MOVE_FAILED = "storage-move-to-http-failed"
         private const val MOVED_KEYS = "phonebox-storage-move-done"
