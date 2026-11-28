@@ -502,17 +502,20 @@ class MainActivity : Activity(), SensorEventListener {
         if (panelPreferences.getBoolean(STORAGE_MOVED, false)) loadPanel() else moveStorage()
         hideSystemUi()
         if (savedInstanceState == null) standbyNoteAgentWake(intent)   // not again after a configuration change
-        handlePairingLink(intent)
+        // ARC (H1): no pairing from an incoming intent. MainActivity is exported (launcher), so any app could send
+        // an explicit intent with a pairing URI; pairing is by USB/adb only.
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         standbyNoteAgentWake(intent)
-        handlePairingLink(intent)
+        // ARC (H1): see onCreate, no pairing from an incoming intent.
     }
 
-    /** A pairing link from the computer's QR code (Settings › Wi-Fi › Pair a phone over Wi-Fi): ask, then pair. */
+    /** A pairing link from the computer's QR code (Settings › Wi-Fi › Pair a phone over Wi-Fi): ask, then pair.
+     *  ARC (H1): no longer called (USB pairing only); kept hardened in case it is ever wired back. */
+    @Suppress("unused")
     private fun handlePairingLink(intent: Intent?) {
         val pairing = AgentLink.PairLink.parse(intent?.data) ?: return
         intent?.data = null // not again after a configuration change
@@ -525,6 +528,16 @@ class MainActivity : Activity(), SensorEventListener {
             .setOnDismissListener { hideSystemUi() }
             .show()
             .pairingButtons(context)
+            .guardedConfirm()
+    }
+
+    /** ARC (H1): refuse taps through an overlay, and keep the confirm button off for a few seconds. */
+    private fun AlertDialog.guardedConfirm(): AlertDialog = apply {
+        window?.decorView?.filterTouchesWhenObscured = true
+        listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE).forEach { getButton(it)?.filterTouchesWhenObscured = true }
+        val confirm = getButton(AlertDialog.BUTTON_POSITIVE) ?: return@apply
+        confirm.isEnabled = false
+        confirm.postDelayed({ confirm.isEnabled = true }, PAIR_CONFIRM_DELAY_MS)
     }
 
     /** Dialog buttons as written: the default all-caps follows the phone's language ("PAİR" on a Turkish phone). */
@@ -1120,6 +1133,7 @@ class MainActivity : Activity(), SensorEventListener {
         private const val MOVED_KEYS = "phonebox-storage-move-done"
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private const val PANEL_HEADER = "X-PhoneBox-Panel"
+        private const val PAIR_CONFIRM_DELAY_MS = 3000L // ARC (H1)
         private const val TIMEOUT_HEADER = "X-PhoneBox-Timeout"
         private val READ_ONLY_IMAGES = setOf("/agent/api/art", "/agent/api/controls/radio-logo", "/agent/api/apps/icon", "/agent/api/discord/img", "/agent/api/shortcuts/icon",
             "/agent/api/steam/cover", "/agent/api/wallpaper")

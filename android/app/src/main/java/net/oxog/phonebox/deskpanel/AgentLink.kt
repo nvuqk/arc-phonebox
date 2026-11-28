@@ -647,7 +647,8 @@ class AgentLink(private val context: Context) {
          * The start of the certificate fingerprint, shown on the computer next to the QR code and in the phone's
          * confirmation: a link from anyone else (another computer, a message) shows a different code.
          */
-        val check: String get() = fingerprint.take(8).uppercase().chunked(4).joinToString(" ")
+        // ARC (H1): the whole fingerprint, not its first 8 hex digits.
+        val check: String get() = fingerprint.uppercase().chunked(4).joinToString(" ")
 
         companion object {
             private val FINGERPRINT = Regex("^[0-9a-f]{64}$")
@@ -661,7 +662,18 @@ class AgentLink(private val context: Context) {
                 val p = host.split('.')
                 if (p.size != 4) return false
                 val b = p.map { s -> s.toIntOrNull()?.takeIf { s.length in 1..3 && it in 0..255 } ?: return false }
-                return b[0] == 10 || (b[0] == 172 && b[1] in 16..31) || (b[0] == 192 && b[1] == 168) || (b[0] == 100 && b[1] in 64..127)
+                val inRange = b[0] == 10 || (b[0] == 172 && b[1] in 16..31) || (b[0] == 192 && b[1] == 168) || (b[0] == 100 && b[1] in 64..127)
+                // ARC (H1): never one of the phone's own addresses, or a local app could pose as the computer.
+                return inRange && !isOwnAddress(b.joinToString("."))
+            }
+
+            /** True when [ip] (dotted IPv4) is bound to one of this phone's interfaces. Fails closed (true) on error. */
+            private fun isOwnAddress(ip: String): Boolean = try {
+                java.net.NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+                    .flatMap { it.inetAddresses.toList() }
+                    .any { it is java.net.Inet4Address && it.hostAddress == ip }
+            } catch (e: Exception) {
+                true
             }
 
             /**
