@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "net.oxog.phonebox.deskpanel"
-        minSdk = 21 // Android 5.0; see CONTRIBUTING.md before changing it
+        minSdk = 28 // ARC (M10): Android 9; no v1-only signature (Janus) or old task hijacking. Upstream: 21
         targetSdk = 35
         versionCode = 53
         versionName = "0.9.32"
