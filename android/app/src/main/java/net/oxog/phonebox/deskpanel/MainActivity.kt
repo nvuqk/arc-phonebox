@@ -1107,7 +1107,7 @@ class MainActivity : Activity(), SensorEventListener {
 
         /** Dictation widget: true when the phone has a speech recognizer. */
         @JavascriptInterface
-        fun canListen(key: String): Boolean = ok(key) && dictation.available()
+        fun canListen(key: String): Boolean = DICTATION_ENABLED && ok(key) && dictation.available()
 
         /**
          * Dictation widget: listens once ([lang] a BCP 47 tag or "") and returns the session's id; results arrive
@@ -1115,7 +1115,7 @@ class MainActivity : Activity(), SensorEventListener {
          */
         @JavascriptInterface
         fun listen(key: String, lang: String, offline: Boolean): Int =
-            if (!ok(key)) 0 else dictation.start(lang.take(20).filter { it.isLetterOrDigit() || it == '-' }, offline)
+            if (!DICTATION_ENABLED || !ok(key)) 0 else dictation.start(lang.take(20).filter { it.isLetterOrDigit() || it == '-' }, offline)
 
         @JavascriptInterface
         fun stopListening(key: String, id: Int) { if (ok(key) && id > 0) dictation.stop(id) }
@@ -1133,6 +1133,7 @@ class MainActivity : Activity(), SensorEventListener {
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private const val PANEL_HEADER = "X-PhoneBox-Panel"
         private const val PAIR_CONFIRM_DELAY_MS = 3000L // ARC (H1)
+        private const val DICTATION_ENABLED = false // ARC (§4): no microphone; see the manifest to re-enable
         private const val TIMEOUT_HEADER = "X-PhoneBox-Timeout"
         private val READ_ONLY_IMAGES = setOf("/agent/api/art", "/agent/api/controls/radio-logo", "/agent/api/apps/icon", "/agent/api/discord/img", "/agent/api/shortcuts/icon",
             "/agent/api/steam/cover", "/agent/api/wallpaper")

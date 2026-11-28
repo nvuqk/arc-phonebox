@@ -13,18 +13,14 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Wake button only: names the Wi-Fi network so that the Wake-on-LAN packet cannot leave through mobile data -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Dictation widget only: asked for the first time its microphone button is tapped -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- ARC (§4): no RECORD_AUDIO; the Dictation widget is disabled (MainActivity.DICTATION_ENABLED). To bring it back,
+         restore the permission and the android.speech.RecognitionService entry in queries. -->
 
-    <!-- Android 11+: the speech recognizer has to be visible to the app (Dictation widget) -->
     <queries>
         <!-- the apps that can be switched on for the Mac (launchable apps only; no all-packages permission) -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-        <intent>
-            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 
