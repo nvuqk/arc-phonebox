@@ -10,6 +10,7 @@ plugins {
 android {
     namespace = "net.oxog.phonebox.deskpanel"
     compileSdk = 35
+    buildToolsVersion = "35.0.0" // ARC (M11): pinned build-tools
 
     defaultConfig {
         applicationId = "net.oxog.phonebox.deskpanel"
