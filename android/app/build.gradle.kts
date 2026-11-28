@@ -3,11 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Release signing: values come from ~/.gradle/gradle.properties or environment variables
-// (PHONEBOX_STORE_FILE, PHONEBOX_STORE_PASSWORD, PHONEBOX_KEY_ALIAS, PHONEBOX_KEY_PASSWORD).
-// Without them, release builds fall back to the debug key so the project still builds anywhere.
-fun signingValue(name: String): String? =
-    (project.findProperty(name) as String?) ?: System.getenv(name)
+// ARC (H4): no signing in the build. assembleRelease produces app-release-unsigned.apk; signing is a separate,
+// offline step (apksigner, key from ARC Vault) followed by apksigner verify against the pinned certificate.
+// There is no fallback to the debug key.
 
 android {
     namespace = "net.oxog.phonebox.deskpanel"
@@ -22,22 +20,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    signingConfigs {
-        val storeFile = signingValue("PHONEBOX_STORE_FILE")
-        if (storeFile != null && file(storeFile).exists()) {
-            create("release") {
-                this.storeFile = file(storeFile)
-                storePassword = signingValue("PHONEBOX_STORE_PASSWORD")
-                keyAlias = signingValue("PHONEBOX_KEY_ALIAS")
-                keyPassword = signingValue("PHONEBOX_KEY_PASSWORD")
-            }
-        }
-    }
-
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = null // ARC (H4): release stays unsigned
         }
     }
 
