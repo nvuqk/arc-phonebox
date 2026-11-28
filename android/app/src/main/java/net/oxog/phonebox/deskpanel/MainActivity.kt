@@ -377,14 +377,8 @@ class MainActivity : Activity(), SensorEventListener {
         }
     }
 
-    /** The agent starts the panel with agentWake=true right after the wake key and wm dismiss-keyguard it sends
-     *  when the computer is back (AdbReverse.LightPanel; standby on, named phone only). That mark is the only
-     *  thing that lets this app touch the keyguard: no mark, no dismissal. */
-    private fun standbyNoteAgentWake(i: Intent?) {
-        if (i?.getBooleanExtra("agentWake", false) != true) return
-        standbyAgentWakeAt = SystemClock.elapsedRealtime()
-        standbyDismissKeyguard()   // the display is usually lit already, so no screen-on edge will follow
-    }
+    // ARC (§4): the agentWake extra is gone. Any app could send it to this exported activity; without it
+    // standbyAgentWakeAt stays 0, so the app never dismisses the keyguard.
 
     private fun standbyMayDismissKeyguard(): Boolean {
         val at = standbyAgentWakeAt
@@ -493,13 +487,12 @@ class MainActivity : Activity(), SensorEventListener {
         if (documentStartKey)
             WebViewCompat.addDocumentStartJavaScript(web, panelBootstrap(), setOf(PANEL_ORIGIN))
         web.addJavascriptInterface(Bridge(), "Android")
-        // Lets you debug the panel from the computer via chrome://inspect.
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        // ARC (§4): never debuggable through chrome://inspect, debug builds included.
+        WebView.setWebContentsDebuggingEnabled(false)
 
         // ARC (M5): the panel is back on https, so the upstream https -> http localStorage move does not apply.
         loadPanel()
         hideSystemUi()
-        if (savedInstanceState == null) standbyNoteAgentWake(intent)   // not again after a configuration change
         // ARC (H1): no pairing from an incoming intent. MainActivity is exported (launcher), so any app could send
         // an explicit intent with a pairing URI; pairing is by USB/adb only.
     }
@@ -507,7 +500,6 @@ class MainActivity : Activity(), SensorEventListener {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        standbyNoteAgentWake(intent)
         // ARC (H1): see onCreate, no pairing from an incoming intent.
     }
 
